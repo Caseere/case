@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Админ-панель</title>
+<style>
+body{margin:0;padding:16px;background:#0d0f1a;color:#e8ebff;font:14px/1.4 system-ui,sans-serif}
+h2{margin:8px 0 12px}input{background:#0a0c17;color:#e8ebff;border:1px solid #3a4270;border-radius:8px;padding:8px}
+button{background:#1e2338;color:#e8ebff;border:1px solid #3a4270;border-radius:8px;padding:6px 10px;cursor:pointer;margin:2px}button:hover{border-color:#ffb020}button.on{background:#ffb020;color:#1a1000;border-color:#ffb020}
+table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #2a3050;text-align:left;vertical-align:top}.all{background:#161a2b;border:1px solid #2a3050;border-radius:12px;padding:10px;margin-bottom:14px}
+</style></head><body>
+<div id="lg"><h2>Вход админа</h2><input id="em" placeholder="email"> <input id="pw" type="password" placeholder="пароль"> <button onclick="login()">Войти</button> <span id="er"></span></div>
+<div id="ad" hidden><h2>Игроков онлайн: <span id="cnt">0</span></h2><div class="all"><b>Все игроки:</b> <span id="gall"></span></div><div style="overflow:auto"><table id="tb"></table></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+
+firebase.initializeApp(FB);const db=firebase.database(),au=firebase.auth();
+const M=[["l","⛔ Слив"],["m","👎 Мешать"],["a","🎲 Авто"],["h","👍 Помочь"],["w","✅ Выигрыш"],["g","⭐ Золото"]];
+let cur={},pl={};
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function login(){au.signInWithEmailAndPassword(em.value,pw.value).catch(e=>er.textContent=e.message)}
+au.onAuthStateChanged(u=>{lg.hidden=!!u;ad.hidden=!u;if(!u)return;db.ref("players").on("value",s=>{pl=s.val()||{};draw()});db.ref("control").on("value",s=>{cur=s.val()||{};draw()})});
+const setM=(id,m)=>db.ref("control/"+id+"/m").set(m);
+const gift=id=>{const a=parseInt(prompt("Сколько ₽ выдать?","1000"));if(a)db.ref("control/"+id+"/g").set({id:Date.now(),amt:a})};
+const rst=id=>{if(confirm("Обнулить прогресс?"))db.ref("control/"+id+"/r").set(Date.now())};
+const btns=id=>{const m=(cur[id]||{}).m||"a";return M.map(([k,t])=>`<button class="${m==k?"on":""}" onclick="setM('${id}','${k}')">${t}</button>`).join("")+`<button onclick="gift('${id}')">🎁 +₽</button><button onclick="rst('${id}')">♻️ Сброс</button>`};
+function draw(){const ids=Object.keys(pl);cnt.textContent=ids.length;gall.innerHTML=btns("all");tb.innerHTML="<tr><th>Ник<th>Баланс<th>Где<th>Апгрейд<th>Управление</tr>"+ids.map(id=>{const p=pl[id];return `<tr><td>${esc(p.n)}<td>${Number(p.b).toLocaleString("ru-RU")} ₽<td>${esc(p.tab)}${p.y?" 🔄":""}<td>${esc(p.u)} ${p.c?p.c+"%":""}<td>${btns(id)}</tr>`}).join("")}
+</script></body></html>
