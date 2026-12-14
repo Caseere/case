@@ -249,18 +249,37 @@ const FT=(()=>{const n=300,g=u=>(.035+.965*Math.exp(-u/.17))*(u>.93?1-Math.pow((
 F=u=>{const x=u*300,i=Math.min(299,x|0);return FT[i]+(FT[i+1]-FT[i])*(x-i)};
 const rot=(p,a,ms)=>new Promise(r=>{p.style.transition="none";p.style.transform="rotate(0deg)";p.getBoundingClientRect();p.style.transition=`transform ${ms}ms cubic-bezier(.12,.6,.1,1)`;p.style.transform=`rotate(${1800+a}deg)`;setTimeout(r,ms+300)});
 const nx=o=>{const c=S.filter(s=>s.p>o.p*1.3);return c.length?c.reduce((a,b)=>Math.abs(b.p-o.p*2)<Math.abs(a.p-o.p*2)?b:a):null};
+const bez=(x1,y1,x2,y2)=>{const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx,cy=3*y1,by=3*(y2-y1)-cy,ay=1-cy-by,X=t=>((ax*t+bx)*t+cx)*t,Y=t=>((ay*t+by)*t+cy)*t,dX=t=>(3*ax*t+2*bx)*t+cx;
+return x=>{if(x<=0)return 0;if(x>=1)return 1;let t=x;for(let i=0;i<8;i++){const e=X(t)-x,d=dX(t);if(Math.abs(e)<1e-5)return Y(t);if(Math.abs(d)<1e-6)break;t-=e/d}let lo=0,hi=1;t=x;for(let i=0;i<30;i++){const e=X(t);if(Math.abs(e-x)<1e-5)break;e<x?lo=t:hi=t;t=(lo+hi)/2}return Y(t)}};
+const EZ=bez(.12,.6,.1,1);
+function spinSteer(p,base,ms){return new Promise(r=>{const D=base+1800,t0=performance.now();let sm=0,last=t0;p.style.transition="none";p.style.transform="rotate(0deg)";
+const off=()=>{if(!(cp.mx&&typeof cp.s=="number"))return 0;let d=(180+cp.s-base)%360;if(d>180)d-=360;if(d<-180)d+=360;return d};
+const f=t=>{const dt=Math.min(.05,Math.max(0,(t-last)/1e3));last=t;const o=off();sm+=(o-sm)*Math.min(1,dt*6);const u=Math.max(0,Math.min(1,(t-t0)/ms));p.style.transform=`rotate(${D*EZ(u)+sm}deg)`;
+if(u<1||Math.abs(o-sm)>.3&&t-t0<ms+1500)requestAnimationFrame(f);else{sm=o;p.style.transform=`rotate(${D+sm}deg)`;r((((base+sm)%360)+360)%360)}};requestAnimationFrame(f)})}
 async function doUp(){if(busy||tgt==null||!usum())return;
-const t=S[tgt],bl=bal(),sum=usum(),ch=Math.min(90,sum/t.p*95),z=ch*3.6,g=Math.min(18,z/2),rm=rmode(),gold=rm=="g"||Math.random()<.15,hit=rm!="l"&&(rm=="g"||gold&&Math.random()<.05),pw=Math.min(95,ch*1.06)+(rm=="h"?30:rm=="m"?-30:0),win=rm=="l"?false:hit||Math.random()*100<(rm=="w"?100:Math.max(1,Math.min(98,pw))),sp=fastUp?.12:1;
-let ang,fin=t,ev=[],kit=0,cap=0;
-if(hit)ang=180+g*(Math.random()-.5)*.9;else if(win){if(gold){const s=Math.random()<.5?-1:1;ang=180+s*(g/2+1+Math.random()*(z/2-g/2-2))}else ang=180-z/2+z*(.02+.96*Math.random())}else{const r=Math.random()*(360-z);ang=r<180-z/2?r:r+z}
-if(hit)for(;;){const g2=Math.random()<.05,w=g2||Math.random()<.4737;if(w){const n=nx(fin);if(!n){cap=1;break}fin=n;if(g2)kit++;ev.push({w:1,g:g2,p:n,k:kit})}else if(kit){kit--;ev.push({w:0,s:1,k:kit})}else{ev.push({w:0});break}}
-busy=1;[...sel].sort((a,b)=>b-a).forEach(k=>st.inv.splice(k,1));sel.clear();if(win)st.inv.push(fin.id);st.b-=bl;addb=0;st.ut=(st.ut||0)+1;if(win)st.uw=(st.uw||0)+1;if(hit)st.gh=(st.gh||0)+1;save();
-const p=$("#ptr"),gz=$("#gz"),sl=ms=>new Promise(r=>setTimeout(r,ms));
-if(gold){gz.setAttribute("stroke-dasharray",g/360*540.35+" 541");gz.setAttribute("stroke-dashoffset",-(180-g/2)/360*540.35);gz.classList.remove("gs");void gz.getBoundingClientRect();gz.classList.add("gs")}
-await rot(p,ang,5000*sp);
+const t=S[tgt],bl=bal(),sum=usum(),ch=Math.min(90,sum/t.p*95),z=ch*3.6,g=Math.min(18,z/2),rm=rmode(),sp=fastUp?.12:1,
+gold=rm=="g"||Math.random()<.15,hitB=rm!="l"&&(rm=="g"||gold&&Math.random()<.05),winB=rm=="l"?false:rm=="w"||hitB||Math.random()*100<Math.min(98,ch*1.06);
+let base,fin=t,cap=0,kit=0;
+if(hitB)base=180+g*(Math.random()-.5)*.9;
+else if(winB){if(gold){const s=Math.random()<.5?-1:1;base=180+s*(g/2+1+Math.random()*(z/2-g/2-2))}else base=180-z/2+z*(.02+.96*Math.random())}
+else{const r=Math.random()*(360-z);base=r<180-z/2?r:r+z}
+busy=1;[...sel].sort((a,b)=>b-a).forEach(k=>st.inv.splice(k,1));sel.clear();st.b-=bl;addb=0;st.ut=(st.ut||0)+1;save();
+const p=$("#ptr"),gz=$("#gz"),sl=ms=>new Promise(r=>setTimeout(r,ms)),gm=s=>{const e=$("#gm");if(e)e.textContent=s},
+showG=(len,off)=>{gz.setAttribute("stroke-dasharray",len+" 541");gz.setAttribute("stroke-dashoffset",off);gz.classList.remove("gs");void gz.getBoundingClientRect();gz.classList.add("gs")};
+presY({y:1,gs:gold?1:0,z:+z.toFixed(1),g});
+if(gold)showG(g/360*540.35,-(180-g/2)/360*540.35);
+const fa=await spinSteer(p,base,5000*sp),dl=a=>Math.abs(((a-180)%360+540)%360-180),win=dl(fa)<=z/2,hit=gold&&dl(fa)<=g/2;
 if(hit){$(".mid").insertAdjacentHTML("afterbegin",'<div class="res gold" id="gm">⭐ ЗОЛОТОЙ ШАНС! Апгрейд пройден — крутим дальше</div>');gz.setAttribute("stroke-dasharray","0 541");$("#ga").setAttribute("stroke-dasharray","270.18 541");$("#ga").setAttribute("stroke-dashoffset",-135.09);$(".gc b").textContent="50%";$(".gc small").textContent="x2 или забираешь";
-for(const e of ev){await sl(900*sp);gz.setAttribute("stroke-dasharray","27.02 541");gz.setAttribute("stroke-dashoffset",-256.67);gz.classList.remove("gs");void gz.getBoundingClientRect();gz.classList.add("gs");await sl(500*sp);await rot(p,e.w?(e.g?180+(Math.random()-.5)*16:180+(Math.random()<.5?-1:1)*(11+Math.random()*66)):(270+180*(.06+.88*Math.random()))%360,3200*sp);if(e.w){$(".mid .sk").outerHTML=card(e.p,"","on");$("#gm").textContent=(e.g?"⭐ Золотая! Defuse kit 🔧 · x2: ":"⭐ x2! Теперь: ")+e.p.n+(e.k?" · 🔧×"+e.k:"")}else if(e.s)$("#gm").textContent="🔧 Defuse kit спас! Крутим ещё раз"+(e.k?" · ещё ×"+e.k:"");else $("#gm").textContent="Не повезло — скин остаётся: "+fin.n}}
-await sl((hit?700:150)*sp);
+for(;;){await sl(900*sp);showG(27.02,-256.67);presY({z:180,g:18,gs:1});await sl(500*sp);
+const cm=cmode(),sd=()=>Math.random()<.5?-1:1;let a;
+if(cm=="g")a=180+(Math.random()-.5)*14;else if(cm=="w")a=180+sd()*(11+Math.random()*66);else if(cm=="l")a=(270+180*(.06+.88*Math.random()))%360;
+else{const g2=Math.random()<.05,w2=g2||Math.random()<.4737;a=g2?180+(Math.random()-.5)*14:w2?180+sd()*(11+Math.random()*66):(270+180*(.06+.88*Math.random()))%360}
+const f2=await spinSteer(p,a,3200*sp),d2=dl(f2);
+if(d2<=90){const n=nx(fin);if(!n){cap=1;gm("⭐ Максимум! Скин: "+fin.n);break}fin=n;const g3=d2<=9;if(g3)kit++;$(".mid .sk").outerHTML=card(n,"","on");gm((g3?"⭐ Золотая! Defuse kit 🔧 · x2: ":"⭐ x2! Теперь: ")+n.n+(kit?" · 🔧×"+kit:""))}
+else if(kit){kit--;gm("🔧 Defuse kit спас! Крутим ещё раз"+(kit?" · ещё ×"+kit:""))}
+else{gm("Не повезло — скин остаётся: "+fin.n);break}}}
+if(win){st.inv.push(fin.id);st.uw=(st.uw||0)+1;if(hit)st.gh=(st.gh||0)+1}
+save();presY({y:0});await sl((hit?700:150)*sp);
 busy=0;if(win&&fin.t>=2)addFeed(fin);msg=hit?`<div class="res gold">⭐ Золотой шанс! Получено: ${fin.n}</div>`:win?`<div class="res ok">Успех! Получено: ${t.n}</div>`:'<div class="res no">Не повезло — предметы сгорели</div>';tgt=null;upd();go("u")}
 function doUp0(){if(busy||tgt==null||!sel.size)return;const t=S[tgt],sum=[...sel].reduce((s,k)=>s+S[st.inv[k]].p,0),ch=Math.min(90,sum/t.p*95),win=Math.random()*100<Math.min(97,ch*1.2+6+(st.pt||0)*7),z=ch*3.6,ang=win?z*(.06+.88*Math.random()):z+(360-z)*(.06+.88*Math.random()),p=$("#ptr");
 busy=1;[...sel].sort((a,b)=>b-a).forEach(k=>st.inv.splice(k,1));sel.clear();if(win)st.inv.push(t.id);st.pt=win?0:(st.pt||0)+1;save();
@@ -299,15 +318,17 @@ document.addEventListener("input",e=>{if(e.target.id=="ab")addb=Math.floor(e.tar
 document.addEventListener("keydown",e=>{if(e.key=="Enter"){const b=e.target.id=="ab"?"[data-ab]":e.target.id=="cv"?"[data-cv]":e.target.id=="nki"?"[data-nk]":e.target.id=="pfi"?"[data-pfs]":null;if(b)$(b).click()}});
 go("c");upd();setInterval(upd,1000);setInterval(feedTick,2200);
 
-let cg={},cp={};const rmode=()=>cp.m&&cp.m!="a"?cp.m:cg.m||"a";
+let cg={},cp={},presY=()=>{};const rmode=()=>cp.m&&cp.m!="a"?cp.m:cg.m||"a",cmode=()=>cp.c&&cp.c!="a"?cp.c:cg.c||"a";
 (()=>{try{if(!window.firebase||FB.apiKey=="PASTE")return;firebase.initializeApp(FB);const db=firebase.database(),seen={};
-const apply=(v,k)=>{const s=seen[k];seen[k]={g:v.g&&v.g.id,r:v.r};if(!s)return;
+const apply=(v,k)=>{const s=seen[k];seen[k]={g:v.g&&v.g.id,r:v.r,n:v.nk&&v.nk.id};if(!s)return;
 if(v.g&&v.g.id!=s.g){st.b+=v.g.amt|0;save();upd();toast("🎁 +"+f(v.g.amt|0))}
+if(v.nk&&v.nk.id!=s.n){st.nick=String(v.nk.v||"Игрок").slice(0,14);save();upd();if(tab=="a")go("a")}
 if(v.r&&v.r!=s.r){st={b:0,inv:[],bt:0,n:0,k:0,nick:st.nick};sel.clear();tgt=null;addb=0;msg="";save();upd();go(tab);toast("Прогресс сброшен")}};
 firebase.auth().signInAnonymously().then(c=>{const uid=c.user.uid,me=db.ref("players/"+uid);me.onDisconnect().remove();
+presY=o=>{try{me.update(o)}catch(e){}};
 db.ref("control/all").on("value",s=>{cg=s.val()||{};apply(cg,"A")});
 db.ref("control/"+uid).on("value",s=>{cp=s.val()||{};apply(cp,"P")});
-setInterval(()=>{const t=tgt!=null?S[tgt]:null,s=usum();me.set({n:st.nick||"Игрок",b:st.b,tab,y:busy,u:t?t.n:"",c:t&&s?+Math.min(90,s/t.p*95).toFixed(1):0})},2000)}).catch(()=>{})}catch(e){}})();
+setInterval(()=>{const t=tgt!=null?S[tgt]:null,s=usum();presY({n:st.nick||"Игрок",b:st.b,tab,y:busy?1:0,u:t?t.n:"",c:t&&s?+Math.min(90,s/t.p*95).toFixed(1):0})},2000)}).catch(()=>{})}catch(e){}})();
 
 </script>
 </body>

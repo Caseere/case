@@ -2,27 +2,51 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Админ-панель</title>
 <style>
 body{margin:0;padding:16px;background:#0d0f1a;color:#e8ebff;font:14px/1.4 system-ui,sans-serif}
-h2{margin:8px 0 12px}input{background:#0a0c17;color:#e8ebff;border:1px solid #3a4270;border-radius:8px;padding:8px}
+h2{margin:8px 0 12px}input[type=text],input[type=password]{background:#0a0c17;color:#e8ebff;border:1px solid #3a4270;border-radius:8px;padding:8px}
 button{background:#1e2338;color:#e8ebff;border:1px solid #3a4270;border-radius:8px;padding:6px 10px;cursor:pointer;margin:2px}button:hover{border-color:#ffb020}button.on{background:#ffb020;color:#1a1000;border-color:#ffb020}
-table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #2a3050;text-align:left;vertical-align:top}.all{background:#161a2b;border:1px solid #2a3050;border-radius:12px;padding:10px;margin-bottom:14px}
+.pr{background:#161a2b;border:1px solid #2a3050;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.top{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px}.top b{font-size:16px}.mt{color:#8a93b8}
+.rw{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:4px 0}.rw>span{color:#8a93b8;min-width:74px}
+.sl{position:relative;flex:1;min-width:220px;height:28px}.bd{position:absolute;left:0;right:0;top:9px;height:10px;border-radius:5px;background:#3a1a22;overflow:hidden}
+.bd i{position:absolute;top:0;bottom:0}.bd .gr{background:#1f6b3a}.bd .go{background:#ffd34d}
+.sl input{position:absolute;inset:0;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none}
+.sl input::-webkit-slider-runnable-track{background:transparent;height:28px}.sl input::-moz-range-track{background:transparent}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:26px;border-radius:5px;background:#fff;border:2px solid #0d0f1a}.sl input::-moz-range-thumb{width:10px;height:24px;border-radius:5px;background:#fff;border:2px solid #0d0f1a}
 </style></head><body>
-<div id="lg"><h2>Вход админа</h2><input id="em" placeholder="email"> <input id="pw" type="password" placeholder="пароль"> <button onclick="login()">Войти</button> <span id="er"></span></div>
-<div id="ad" hidden><h2>Игроков онлайн: <span id="cnt">0</span></h2><div class="all"><b>Все игроки:</b> <span id="gall"></span></div><div style="overflow:auto"><table id="tb"></table></div></div>
+<div id="lg"><h2>Вход админа</h2><input id="em" type="text" placeholder="email"> <input id="pw" type="password" placeholder="пароль"> <button onclick="login()">Войти</button> <span id="er"></span></div>
+<div id="ad" hidden><h2>Игроков онлайн: <span id="cnt">0</span></h2><div id="rows"></div>
+<p class="mt">Стрелка: включи «руч.» и двигай ползунок — стрелка остановится в этом месте (0 = низ колеса, центр зелёной зоны; зелёная и золотая зоны нарисованы на ползунке). Двигать лучше пока колесо крутится быстро, к концу движение заметнее.</p></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script>
-
-firebase.initializeApp(FB);const db=firebase.database(),au=firebase.auth();
-const M=[["l","⛔ Слив"],["m","👎 Мешать"],["a","🎲 Авто"],["h","👍 Помочь"],["w","✅ Выигрыш"],["g","⭐ Золото"]];
-let cur={},pl={};
-const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+firebase.initializeApp(FB);const db=firebase.database(),au=firebase.auth(),$=s=>document.querySelector(s);
+const MM=[["l","⛔ Слив"],["a","🎲 Авто"],["w","✅ Выигрыш"],["g","⭐ Золото"]],CM=[["a","🎲 Авто"],["w","✅ Победа"],["l","⛔ Провал"],["g","⭐ Золото"]];
+let cur={},pl={},drag=0;const last={},tm={};
+const W=(path,v)=>db.ref(path).set(v);
 function login(){au.signInWithEmailAndPassword(em.value,pw.value).catch(e=>er.textContent=e.message)}
-au.onAuthStateChanged(u=>{lg.hidden=!!u;ad.hidden=!u;if(!u)return;db.ref("players").on("value",s=>{pl=s.val()||{};draw()});db.ref("control").on("value",s=>{cur=s.val()||{};draw()})});
-const setM=(id,m)=>db.ref("control/"+id+"/m").set(m);
-const gift=id=>{const a=parseInt(prompt("Сколько ₽ выдать?","1000"));if(a)db.ref("control/"+id+"/g").set({id:Date.now(),amt:a})};
-const rst=id=>{if(confirm("Обнулить прогресс?"))db.ref("control/"+id+"/r").set(Date.now())};
-const btns=id=>{const m=(cur[id]||{}).m||"a";return M.map(([k,t])=>`<button class="${m==k?"on":""}" onclick="setM('${id}','${k}')">${t}</button>`).join("")+`<button onclick="gift('${id}')">🎁 +₽</button><button onclick="rst('${id}')">♻️ Сброс</button>`};
-function draw(){const ids=Object.keys(pl);cnt.textContent=ids.length;gall.innerHTML=btns("all");tb.innerHTML="<tr><th>Ник<th>Баланс<th>Где<th>Апгрейд<th>Управление</tr>"+ids.map(id=>{const p=pl[id];return `<tr><td>${esc(p.n)}<td>${Number(p.b).toLocaleString("ru-RU")} ₽<td>${esc(p.tab)}${p.y?" 🔄":""}<td>${esc(p.u)} ${p.c?p.c+"%":""}<td>${btns(id)}</tr>`}).join("")}
+function rowHTML(all){const bt=(k,L)=>L.map(([v,t])=>`<button data-k="${k}" data-v="${v}">${t}</button>`).join("");
+return `<div class="top"><b class="nk">${all?"Все игроки":""}</b><span class="bl mt"></span><span class="wh mt"></span></div><div class="rw"><span>Спин:</span>${bt("m",MM)}</div><div class="rw"><span>Цепочка:</span>${bt("c",CM)}</div>`
++(all?"":`<div class="rw"><span>Стрелка:</span><label><input type="checkbox" class="mx"> 🎯 руч.</label><button data-d="-5">◀ −5°</button><div class="sl"><div class="bd"></div><input type="range" class="rg" min="-180" max="180" value="0"></div><button data-d="5">+5° ▶</button><button data-d="0">0</button><b class="sv">0°</b></div>`)
++`<div class="rw"><span></span><button data-a="gift">🎁 +₽</button>${all?"":'<button data-a="nick">✏️ Ник</button>'}<button data-a="rst">♻️ Сброс</button></div>`}
+function mk(id){const el=document.createElement("div");el.className="pr";el.id="r_"+id;el.innerHTML=rowHTML(id=="all");$("#rows").appendChild(el);return el}
+function band(el,p){const b=el.querySelector(".bd");if(!b)return;const z=+p.z||0,g=+p.g||0;let h="";if(z)h+=`<i class="gr" style="left:${50-z/7.2}%;width:${z/3.6}%"></i>`;if(p.gs&&g)h+=`<i class="go" style="left:${50-g/7.2}%;width:${g/3.6}%"></i>`;b.innerHTML=h}
+function sync(id){const el=$("#r_"+id);if(!el)return;const c=cur[id]||{};el.querySelectorAll("button[data-k]").forEach(b=>b.classList.toggle("on",(c[b.dataset.k]||"a")==b.dataset.v));
+const mx=el.querySelector(".mx");if(mx)mx.checked=!!c.mx;const rg=el.querySelector(".rg");if(rg&&drag!=id){rg.value=c.s||0;el.querySelector(".sv").textContent=(c.s||0)+"°"}}
+au.onAuthStateChanged(u=>{lg.hidden=!!u;ad.hidden=!u;if(!u)return;$("#rows").innerHTML="";mk("all");sync("all");
+db.ref("players").on("value",s=>{pl=s.val()||{};for(const id in pl){let el=$("#r_"+id);if(!el){el=mk(id);sync(id)}const p=pl[id];
+el.querySelector(".nk").textContent=p.n||"";el.querySelector(".bl").textContent=Number(p.b||0).toLocaleString("ru-RU")+" ₽";
+el.querySelector(".wh").textContent=(p.tab||"")+(p.y?" · 🔄 крутит":"")+(p.u?" · "+p.u+(p.c?" "+p.c+"%":""):"");band(el,p)}
+document.querySelectorAll(".pr").forEach(e=>{if(e.id!="r_all"&&!pl[e.id.slice(2)])e.remove()});cnt.textContent=Object.keys(pl).length});
+db.ref("control").on("value",s=>{cur=s.val()||{};sync("all");Object.keys(pl).forEach(sync)})});
+const setS=(id,v,row)=>{row.querySelector(".sv").textContent=v+"°";const send=()=>{last[id]=Date.now();W("control/"+id+"/s",v)};clearTimeout(tm[id]);if(Date.now()-(last[id]||0)>70)send();else tm[id]=setTimeout(send,70)};
+$("#rows").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const row=b.closest(".pr"),id=row.id.slice(2),d=b.dataset;
+if(d.k)W("control/"+id+"/"+d.k,d.v);
+else if(d.d!==undefined){const rg=row.querySelector(".rg"),v=d.d=="0"?0:Math.max(-180,Math.min(180,+rg.value+ +d.d));rg.value=v;setS(id,v,row)}
+else if(d.a=="gift"){const a=parseInt(prompt("Сколько ₽ выдать?","1000"));if(a)W("control/"+id+"/g",{id:Date.now(),amt:a})}
+else if(d.a=="nick"){const n=prompt("Новый ник игрока",pl[id]?pl[id].n:"");if(n)W("control/"+id+"/nk",{id:Date.now(),v:n.slice(0,14)})}
+else if(d.a=="rst"){if(confirm("Обнулить прогресс?"))W("control/"+id+"/r",Date.now())}});
+$("#rows").addEventListener("input",e=>{const t=e.target,row=t.closest(".pr");if(!row)return;const id=row.id.slice(2);if(t.classList.contains("rg")){drag=id;setS(id,+t.value,row)}else if(t.classList.contains("mx"))W("control/"+id+"/mx",t.checked?1:0)});
+$("#rows").addEventListener("change",e=>{if(e.target.classList.contains("rg"))drag=0});
 </script></body></html>
