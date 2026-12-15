@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LootVale · Админ-панель</title>
+<style>
+:root{--bg:#0d0f1a;--p:#161a2b;--p2:#1e2338;--ln:#2a3050;--ln2:#3a4270;--tx:#e8ebff;--mu:#8e96c6;--ac:#ffb020;--ok:#3ddc97;--er:#ff6b7a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 480px at 50% -140px,#1d2350,transparent 70%),var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{margin:0;letter-spacing:-.01em}h3{font-size:16px}
+input{width:100%;background:#0a0c17;color:var(--tx);border:1px solid var(--ln2);border-radius:10px;padding:11px 12px;font:inherit;outline:0}
+input:focus{border-color:var(--ac);box-shadow:0 0 0 3px #ffb02033}
+button{background:var(--p2);color:var(--tx);border:1px solid var(--ln2);border-radius:8px;padding:6px 10px;margin:2px;font:inherit;cursor:pointer;transition:border-color .15s}
+button:hover{border-color:var(--ac)}button.on,button.pri{background:var(--ac);color:#1a1000;border-color:var(--ac);font-weight:600}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:14px}
+.mu{color:var(--mu)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#lg{min-height:100vh;display:grid;place-items:center;padding:16px}
+.lc{width:100%;max-width:400px;padding:26px 22px;margin:0;border-top:3px solid var(--ac)}
+.lc h1{font-size:28px}.lc p{margin:4px 0 18px}.lc form{display:grid;gap:10px}.lc .pri{padding:11px;margin:4px 0 0;font-size:15px}
+.tabs,.seg{display:flex;background:#0a0c17;border:1px solid var(--ln);border-radius:12px;padding:4px;gap:4px}.tabs{margin-bottom:16px}
+.tabs button,.seg button{margin:0;border:0;background:none;color:var(--mu)}.tabs button{flex:1;padding:9px 6px}
+.tabs button.on,.seg button.on{background:var(--ac);color:#1a1000}
+#er{min-height:20px;margin-top:12px;color:var(--er);font-size:13px}
+.rs{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--p2);border:1px solid var(--ln2);border-radius:10px;padding:8px 10px;margin-bottom:14px;font-size:13px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.top .g{flex:1}
+.badge{display:inline-block;margin-top:3px;padding:2px 10px;border-radius:99px;background:#ffb0201f;color:var(--ac);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input{flex:1;min-width:180px;width:auto}
+.nk{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px dashed var(--ac);border-radius:12px;background:#ffb02010}
+.nk code{font-size:19px;font-weight:700;letter-spacing:.06em;word-break:break-all}
+.tw{overflow:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}th{color:var(--mu);font-weight:500}
+.dead{opacity:.5}.rem{font-variant-numeric:tabular-nums;white-space:nowrap}.rem.inf,.ok{color:var(--ok)}
+#tt{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--p2);border:1px solid var(--ac);padding:8px 14px;border-radius:10px;z-index:9}
+@media(max-width:640px){.wrap{padding:10px}.lc{padding:22px 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<main id="lg"><section class="card lc">
+<h1>LootVale</h1><p class="mu">Вход в панель управления игроками</p>
+<div class="rs" id="rs" hidden><span>Сохранённый вход: <b id="rm"></b></span><button class="pri" id="rc" type="button">Продолжить</button></div>
+<div class="tabs"><button id="t1" class="on" type="button">Главный админ</button><button id="t2" type="button">Вход по ключу</button></div>
+<form id="f1"><input id="em" type="email" placeholder="Email" autocomplete="username" required><input id="pw" type="password" placeholder="Пароль" autocomplete="current-password" required><button class="pri" id="b1">Войти</button></form>
+<form id="f2" hidden><input id="ky" class="mono" placeholder="LV-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required><div class="mu" style="font-size:12px">Ключ привязывается к первому, кто его активировал, и работает только в этом браузере.</div><button class="pri" id="b2">Войти по ключу</button></form>
+<div id="er" role="alert"></div>
+</section></main>
+
+<div id="ad" class="wrap" hidden>
+<div class="top"><div><h2>Админ-панель</h2><span id="role" class="badge"></span></div><div class="g"></div><span>Игроков онлайн: <b id="cnt">0</b></span><button id="lo" type="button">Выйти</button></div>
+
+<section class="card" id="kp" hidden>
+<div class="row"><h3 style="flex:1">Ключи доступа</h3><button id="cl" type="button">Очистить истёкшие</button></div>
+<div class="row" style="margin-top:12px"><div class="seg" id="dur"><button type="button" class="on" data-d="86400000">1 день</button><button type="button" data-d="604800000">1 неделя</button><button type="button" data-d="0">Навсегда</button></div><input id="nt" maxlength="60" placeholder="Кому выдан (необязательно)"><button class="pri" id="gen" type="button">Сгенерировать ключ</button></div>
+<div class="nk" id="nk" hidden></div>
+<div class="tw"><table id="kt"></table></div>
+</section>
+
+<div class="card"><b>Все игроки:</b> <span id="gall"></span></div>
+<div class="card" style="overflow:auto"><table id="tb"></table></div>
+</div>
+<div id="tt" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const ADMIN='7jU0k3PMI5gmOWN0PrC207TAUAm2';
+// Отдельный экземпляр Firebase: гостевая сессия игрока из index.html (приложение [DEFAULT]) панели не видна и не затрагивается
+const app=firebase.initializeApp(FB,'lv-admin'),au=app.auth(),db=app.database();
+const M=[["l","⛔ Слив"],["m","👎 Мешать"],["a","🎲 Авто"],["h","👍 Помочь"],["w","✅ Выигрыш"],["g","⭐ Золото"]];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let cur={},pl={},ks={},hs={},kd=null,kc=null,me=null,mode=null,subs=[],tm=null,off=0,tto=null,first=true,rdy;const ready=new Promise(r=>{rdy=r});
+
+// серверное время: таймеры не зависят от часов устройства
+db.ref('.info/serverTimeOffset').on('value',s=>{off=s.val()||0});
+const now=()=>Date.now()+off;
+const dead=k=>!!k&&k.expiresAt>0&&k.expiresAt<=now();
+const fmt=ms=>{let s=Math.max(0,Math.floor(ms/1000));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);s%=60;return d?d+'д '+h+'ч '+m+'м':h?h+'ч '+m+'м '+s+'с':m+'м '+s+'с'};
+
+const EM={'auth/invalid-credential':'Неверный email или пароль','auth/wrong-password':'Неверный email или пароль','auth/user-not-found':'Неверный email или пароль','auth/invalid-email':'Некорректный email','auth/too-many-requests':'Слишком много попыток, подождите','auth/network-request-failed':'Нет соединения с сервером','auth/operation-not-allowed':'В Firebase Auth не включён нужный способ входа (Anonymous / Email)','PERMISSION_DENIED':'Нет доступа к базе: опубликуйте новые правила'};
+const msg=e=>{if(e&&e.code==='PERMISSION_DENIED'){const m=/ at (\S+?):/.exec(e.message||''),w=e.where||(m&&m[1]);return 'Нет доступа к базе'+(w?' ('+w+')':'')+': проверьте, что правила опубликованы целиком'}return EM[e.code]||e.message||String(e)};
+const at=(w,p)=>p.catch(x=>{if(x&&!x.where)x.where=w;throw x});
+const err=m=>{$('er').textContent=m||''};
+const busy=(id,on)=>{$(id).disabled=!!on};
+const toast=t=>{const e=$('tt');e.textContent=t;e.hidden=false;clearTimeout(tto);tto=setTimeout(()=>{e.hidden=true},2200)};
+const cp=t=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}).then(()=>toast('Скопировано'))};
+
+/* ---------- экран входа ---------- */
+function tab(n){$('f1').hidden=n!=1;$('f2').hidden=n!=2;$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);err('');$(n==1?'em':'ky').focus()}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+
+// Первое состояние авторизации: панель сама не открывается ни по какой сессии, экран входа показывается всегда. Анонимную сессию помощника не сбрасываем: к ней привязан его ключ.
+// Если сохранился вход главного админа — он предлагается кнопкой «Продолжить», автоматически панель не открывается.
+au.onAuthStateChanged(u=>{
+  if(!first)return;first=false;rdy();
+  if(mode||!u||u.isAnonymous)return;
+  if(u.uid===ADMIN){$('rm').textContent=u.email;$('rs').hidden=false}
+  else au.signOut().catch(()=>{});
+});
+$('rc').onclick=()=>{if(au.currentUser&&au.currentUser.uid===ADMIN)enter('admin')};
+
+$('f1').onsubmit=async ev=>{
+  ev.preventDefault();err('');busy('b1',1);
+  try{
+    const c=await au.signInWithEmailAndPassword($('em').value.trim(),$('pw').value);
+    if(c.user.uid!==ADMIN){await au.signOut();throw{message:'Этот аккаунт не является главным админом'}}
+    $('pw').value='';enter('admin');
+  }catch(x){err(msg(x))}
+  busy('b1',0);
+};
+
+$('f2').onsubmit=async ev=>{
+  ev.preventDefault();err('');
+  const code=$('ky').value.toUpperCase().replace(/\s+/g,'');
+  if(!/^[A-Z0-9-]{12,64}$/.test(code))return err('Введите ключ целиком, например LV-XXXX-XXXX-XXXX-XXXX');
+  busy('b2',1);
+  try{
+    await ready;let u=au.currentUser;
+    if(!u||!u.isAnonymous){if(u)await au.signOut();u=(await au.signInAnonymously()).user}
+    const k=(await at('keys/'+code,db.ref('keys/'+code).once('value'))).val();
+    if(!k)throw{message:'Ключ не найден или отозван'};
+    if(dead(k))throw{message:'Срок действия ключа истёк'};
+    if(k.claimedBy&&k.claimedBy!==u.uid)throw{message:'Ключ уже активирован другим пользователем'};
+    if(!k.claimedBy){   // первый, кто успел, занимает ключ; правила базы не дают перезаписать занятый ключ
+      try{await at('keys/КЛЮЧ/claimedBy',db.ref('keys/'+code+'/claimedBy').set(u.uid))}
+      catch(x){const c=(await db.ref('keys/'+code).once('value')).val();if(c&&c.claimedBy&&c.claimedBy!==u.uid)throw{message:'Ключ только что активировал другой пользователь'};throw x}
+    }
+    const hr=db.ref('helpers/'+u.uid);
+    await at('helpers/'+u.uid,hr.set(code));hr.onDisconnect().remove();   // привязка сессии к ключу — по ней правила проверяют доступ
+    kc=code;kd=k;me=u.uid;$('ky').value='';$('rs').hidden=true;enter('key');
+  }catch(x){err(msg(x))}
+  busy('b2',0);
+};
+
+/* ---------- сессия панели ---------- */
+function sub(r,f,e){const cb=s=>f(s.val());r.on('value',cb,e||(x=>kick(msg(x))));subs.push([r,cb])}
+
+function enter(m){
+  if(mode)return;
+  mode=m;err('');$('lg').hidden=true;$('ad').hidden=false;$('kp').hidden=m!='admin';
+  sub(db.ref('players'),v=>{pl=v||{};draw()});
+  sub(db.ref('control'),v=>{cur=v||{};draw()});
+  if(m=='admin'){
+    sub(db.ref('keys'),v=>{ks=v||{};drawKeys()},x=>toast(msg(x)));
+    sub(db.ref('helpers'),v=>{hs=v||{};drawKeys()},x=>toast(msg(x)));
+  }else{
+    // живая прослушка ключа: удалён главным админом — сразу выход
+    sub(db.ref('keys/'+kc),v=>{
+      if(!v)return kick('Ключ отозван главным админом');
+      if(v.claimedBy!==me)return kick('Ключ привязан к другому пользователю или привязка сброшена');
+      kd=v;tick()});
+  }
+  clearInterval(tm);tm=setInterval(tick,1000);tick();
+}
+
+function kick(m){
+  if(!mode)return;
+  const was=mode,u=au.currentUser;mode=null;
+  clearInterval(tm);subs.forEach(([r,f])=>r.off('value',f));subs=[];
+  kd=kc=me=null;ks={};hs={};$('kt').innerHTML='';$('nk').hidden=true;$('ky').value='';$('pw').value='';
+  $('ad').hidden=true;$('lg').hidden=false;$('rs').hidden=true;tab(was=='key'?2:1);err(m||'');
+  return(async()=>{
+    try{if(was=='key'&&u)await db.ref('helpers/'+u.uid).remove()}catch(e){}
+    try{if(was=='admin')await au.signOut()}catch(e){}   // анонимную сессию помощника не закрываем: к ней привязан его ключ
+  })();
+}
+$('lo').onclick=()=>kick('');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+
+function tick(){
+  if(!mode)return;
+  if(mode=='key'){
+    if(dead(kd))return kick('Срок действия ключа истёк');
+    $('role').textContent='Помощник'+(kd&&kd.note?' · '+kd.note:'')+' · '+(kd&&kd.expiresAt?'ещё '+fmt(kd.expiresAt-now()):'бессрочно');
+  }else $('role').textContent='Главный админ';
+  document.querySelectorAll('[data-e]').forEach(el=>{
+    const e=+el.dataset.e,d=e>0&&e<=now();
+    el.textContent=!e?'Навсегда':d?'Истёк':fmt(e-now());
+    el.classList.toggle('inf',!e);el.parentNode.classList.toggle('dead',d);
+  });
+}
+
+/* ---------- ключи доступа (только главный админ) ---------- */
+const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const mk=()=>{const b=crypto.getRandomValues(new Uint8Array(16));let s='LV';for(let i=0;i<16;i++)s+=(i%4?'':'-')+AB[b[i]&31];return s};
+$('dur').onclick=ev=>{const b=ev.target.closest('button');if(b)[...$('dur').children].forEach(x=>x.classList.toggle('on',x==b))};
+$('gen').onclick=async()=>{
+  if(mode!='admin')return;
+  const d=+$('dur').querySelector('.on').dataset.d,c=mk();
+  busy('gen',1);
+  try{
+    await db.ref('keys/'+c).set({expiresAt:d?Math.round(now())+d:0,note:$('nt').value.trim().slice(0,60),createdAt:firebase.database.ServerValue.TIMESTAMP});
+    $('nt').value='';
+    const n=$('nk');n.hidden=false;
+    n.innerHTML='<span class="mu">Новый ключ</span><code class="mono">'+c+'</code><button class="pri" data-a="cp" data-c="'+c+'">Копировать</button>';
+  }catch(x){toast(msg(x))}
+  busy('gen',0);
+};
+function drawKeys(){
+  const rows=Object.entries(ks).filter(r=>r[1]&&typeof r[1]=='object').sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+  const st=(c,k)=>k.claimedBy?(Object.values(hs).includes(c)?'<span class="ok">● онлайн</span>':'Активирован'):'<span class="mu">Не активирован</span>';
+  $('kt').innerHTML='<tr><th>Ключ<th>Кому выдан<th>Осталось<th>Статус<th></tr>'+(rows.length?rows.map(([c,k])=>
+    '<tr><td class="mono">'+esc(c)+'<td>'+esc(k.note||'—')+'<td class="rem" data-e="'+(+k.expiresAt||0)+'"><td>'+st(c,k)+
+    '<td><button data-a="cp" data-c="'+esc(c)+'">Копировать</button>'+(k.claimedBy?'<button data-a="ub" data-c="'+esc(c)+'">Сбросить привязку</button>':'')+'<button data-a="rv" data-c="'+esc(c)+'">Отозвать</button></tr>').join('')
+    :'<tr><td colspan="5" class="mu">Ключей пока нет — создайте первый выше</td></tr>');
+  tick();
+}
+const dropKey=(u,c)=>{u['keys/'+c]=null;for(const [x,v] of Object.entries(hs))if(v===c)u['helpers/'+x]=null};
+$('cl').onclick=()=>{
+  const u={};for(const [c,k] of Object.entries(ks))if(dead(k))dropKey(u,c);
+  Object.keys(u).length?db.ref().update(u).catch(x=>toast(msg(x))):toast('Истёкших ключей нет');
+};
+
+/* ---------- управление игроками (без изменений) ---------- */
+const setM=(id,m)=>db.ref("control/"+id+"/m").set(m).catch(x=>toast(msg(x)));
+const gift=id=>{const a=parseInt(prompt("Сколько ₽ выдать?","1000"),10);if(a)db.ref("control/"+id+"/g").set({id:Date.now(),amt:a}).catch(x=>toast(msg(x)))};
+const rst=id=>{if(confirm("Обнулить прогресс?"))db.ref("control/"+id+"/r").set(Date.now()).catch(x=>toast(msg(x)))};
+const btns=id=>{const m=(cur[id]||{}).m||"a",i=esc(id);return M.map(([k,t])=>'<button class="'+(m==k?'on':'')+'" data-a="m" data-i="'+i+'" data-c="'+k+'">'+t+'</button>').join("")+'<button data-a="gift" data-i="'+i+'">🎁 +₽</button><button data-a="rst" data-i="'+i+'">♻️ Сброс</button>'};
+function draw(){
+  const ids=Object.keys(pl);$('cnt').textContent=ids.length;$('gall').innerHTML=btns("all");
+  $('tb').innerHTML="<tr><th>Ник<th>Баланс<th>Где<th>Апгрейд<th>Управление</tr>"+(ids.length?ids.map(id=>{const p=pl[id]||{};
+    return "<tr><td>"+esc(p.n)+"<td>"+Number(p.b).toLocaleString("ru-RU")+" ₽<td>"+esc(p.tab)+(p.y?" 🔄":"")+"<td>"+esc(p.u)+" "+(p.c?esc(p.c)+"%":"")+"<td>"+btns(id)+"</tr>"}).join("")
+    :'<tr><td colspan="5" class="mu">Пока никого нет онлайн</td></tr>');
+}
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,c=b.dataset.c,i=b.dataset.i;
+  if(a=='cp')cp(c);
+  else if(a=='rv'){if(mode=='admin'&&confirm('Отозвать ключ? Помощник будет отключён сразу.')){const u={};dropKey(u,c);db.ref().update(u).catch(x=>toast(msg(x)))}}
+  else if(a=='ub'){if(mode=='admin'&&confirm('Сбросить привязку? Текущий владелец будет отключён, ключ можно активировать заново.')){const u={};u['keys/'+c+'/claimedBy']=null;for(const [h,v] of Object.entries(hs))if(v===c)u['helpers/'+h]=null;db.ref().update(u).catch(x=>toast(msg(x)))}}
+  else if(a=='m')setM(i,c);
+  else if(a=='gift')gift(i);
+  else if(a=='rst')rst(i);
+});
+</script></body></html>
